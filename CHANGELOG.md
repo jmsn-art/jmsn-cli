@@ -1,0 +1,14 @@
+# Changelog
+
+## 1.1.0 — 2026-08-01
+
+- Refactored JMSN into a modular Python package.
+- Added Downloads analysis, cleanup previews, confirmed organization, duplicate review, recoverable Trash moves, and large-file review.
+- Added Website health, metadata, local-link, image, and live-site checks.
+- Added Art Circle project status and a daily `morning` dashboard.
+- Added `doctor` for a compact overall health check.
+- Added feature-branch safety warnings before publishing.
+
+## 1.0.0
+
+- Initial commands: Desktop cleanup, status, publishing, Art Circle project creation, and Finder workspace opening.

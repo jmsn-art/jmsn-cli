@@ -1,0 +1,109 @@
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+from pathlib import Path
+import subprocess
+
+from ..core import DESKTOP, HOME, SITES, confirm, find_repo, git_changes
+from .clean import build_cleanup_plan
+
+
+def status(args: argparse.Namespace) -> int:
+    print("\nJMSN · Status\n─────────────")
+    print(f"Desktop files ready to organize: {len(build_cleanup_plan())}")
+    repo = find_repo()
+    if not repo:
+        print("Website repository: not found")
+        return 0
+    print(f"Website repository: {repo}")
+    changes = git_changes(repo)
+    if changes is None:
+        print("Git status unavailable.")
+        return 1
+    print(f"Git changes: {len(changes)}")
+    for change in changes[:12]: print(f"  {change}")
+    return 0
+
+
+def publish(args: argparse.Namespace) -> int:
+    repo = find_repo()
+    if not repo:
+        print("Could not find the jmsn.art Git repository.")
+        return 1
+    branch_result = subprocess.run(["git", "branch", "--show-current"], cwd=repo, text=True, capture_output=True)
+    branch = branch_result.stdout.strip() if branch_result.returncode == 0 else ""
+    if branch and branch not in {"main", "master"}:
+        print(f"You are on branch: {branch}")
+        print("This will push a feature branch, not update the live site directly.")
+        if not confirm("Continue publishing this branch?", args.yes):
+            print("Cancelled.")
+            return 0
+    changes = git_changes(repo)
+    if changes is None:
+        print("Git is unavailable.")
+        return 1
+    if not changes:
+        print("Nothing to publish.")
+        return 0
+    print("\n".join(changes))
+    message = args.message or f"Update site {dt.datetime.now():%Y-%m-%d %H:%M}"
+    if not confirm(f'Commit and push as "{message}"?', args.yes):
+        print("Cancelled.")
+        return 0
+    for command in (["git", "add", "-A"], ["git", "commit", "-m", message], ["git", "push"]):
+        completed = subprocess.run(command, cwd=repo)
+        if completed.returncode:
+            print("Stopped because a Git command failed.")
+            return completed.returncode
+    print("Published.")
+    return 0
+
+
+def art(args: argparse.Namespace) -> int:
+    if args.status:
+        return art_status(args)
+    title = args.name or dt.datetime.now().strftime("Study-%Y-%m-%d")
+    safe = "".join(char if char.isalnum() or char in " -_." else "-" for char in title).strip()
+    project = HOME / "Pictures" / "Art Circle" / safe
+    if project.exists():
+        print(f"Already exists: {project}")
+        return 1
+    if not confirm(f"Create {project}?", args.yes):
+        print("Cancelled.")
+        return 0
+    for folder in ("Source", "Working", "Exports", "Web"): (project / folder).mkdir(parents=True, exist_ok=True)
+    (project / "README.txt").write_text(f"ART CIRCLE PROJECT\n\nTitle: {title}\nCreated: {dt.datetime.now():%Y-%m-%d %H:%M}\n\nNotes:\n", encoding="utf-8")
+    print(f"Created: {project}")
+    return 0
+
+
+def art_status(args: argparse.Namespace) -> int:
+    root = HOME / "Pictures" / "Art Circle"
+    projects = []
+    if root.is_dir():
+        projects = sorted((path for path in root.iterdir() if path.is_dir()), key=lambda path: path.stat().st_mtime, reverse=True)
+    print("\nJMSN · Art Circle Projects\n──────────────────────────")
+    if not projects:
+        print("No Art Circle projects found.")
+        print("\nCreate one with: jmsn art \"Project Title\"")
+        return 0
+    for project in projects[:args.limit]:
+        modified = dt.datetime.fromtimestamp(project.stat().st_mtime).strftime("%b %-d, %Y")
+        folders = []
+        for name in ("Source", "Working", "Exports", "Web"):
+            folder = project / name
+            count = sum(1 for path in folder.rglob("*") if path.is_file()) if folder.is_dir() else 0
+            folders.append(f"{name} {count}")
+        print(f"{project.name}\n  {modified} · {' · '.join(folders)}")
+    print("\nRead-only check. No files were changed.")
+    return 0
+
+
+def open_folder(args: argparse.Namespace) -> int:
+    targets = {"desktop": DESKTOP, "site": find_repo() or SITES, "art": HOME / "Pictures" / "Art Circle", "work": DESKTOP / "Work"}
+    target = targets[args.target]
+    target.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["open", str(target)])
+    print(f"Opened: {target}")
+    return 0

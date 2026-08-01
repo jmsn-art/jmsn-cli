@@ -1,0 +1,80 @@
+# JMSN Version 1.1
+
+Your personal Mac command-line assistant.
+
+## Commands
+
+```bash
+jmsn status
+jmsn downloads
+jmsn downloads --path ~/Downloads
+jmsn downloads clean --dry-run
+jmsn downloads clean
+jmsn duplicates
+jmsn large
+jmsn morning
+jmsn doctor
+jmsn website
+jmsn website fix --dry-run
+jmsn website fix --apply
+jmsn website links
+jmsn website links fix --dry-run
+jmsn website links fix --apply
+jmsn website images
+jmsn website live
+jmsn duplicates trash "Art/duplicate.png"
+jmsn clean --dry-run
+jmsn clean
+jmsn publish
+jmsn publish -m "Update homepage"
+jmsn art "New Circle Study"
+jmsn art --status
+jmsn open site
+jmsn open art
+jmsn open work
+```
+
+## Install
+
+1. Unzip the download.
+2. Open Terminal.
+3. Run:
+
+```bash
+cd ~/Downloads/jmsn-cli-v1
+chmod +x install.sh
+./install.sh
+source ~/.zshrc
+```
+
+Then test:
+
+```bash
+jmsn status
+```
+
+## Safety
+
+- Never deletes files.
+- Cleanup asks for confirmation.
+- `--dry-run` previews moves.
+- Existing filenames are not overwritten.
+- Publishing displays Git changes and asks before committing and pushing.
+- Publishing warns when you are on a feature branch, since a feature-branch push needs a pull request before it can update the live site.
+- `jmsn downloads` only reads file names, sizes, and contents needed to identify exact duplicates. It never moves, renames, uploads, or deletes files.
+- `jmsn downloads clean --dry-run` previews a proposed Downloads organization. It never moves files.
+- `jmsn downloads clean` shows the plan, then asks before moving files into category folders inside Downloads. It never deletes files or overwrites an existing filename.
+- `jmsn duplicates` recursively reviews exact SHA-256 duplicate files in Downloads. It only reports; it never deletes files.
+- `jmsn duplicates trash "relative/path"` accepts only currently confirmed duplicates, then moves the named copies to macOS Trash after confirmation. Trash remains recoverable until emptied.
+- `jmsn large` lists the largest files inside Downloads and its category folders. It only reports.
+- `jmsn art --status` lists recent Art Circle projects and file counts for each working folder. It only reports.
+- `jmsn morning` gives a short, read-only daily check-in across Desktop, Downloads, and your website repository.
+- `jmsn doctor` provides a compact overall check of Desktop, Downloads, website/Git, links, and image size.
+- `jmsn website` checks essential local website files, page metadata, and Git status. It only reports.
+- `jmsn website fix --dry-run` previews missing titles, descriptions, and Open Graph titles. It does not edit the site.
+- `jmsn website fix --apply` shows the same preview and asks before inserting only the missing metadata.
+- `jmsn website links` checks every local page, image, and asset reference without changing the site.
+- `jmsn website links fix --dry-run` previews standard favicon assets and broken-link repairs without editing the site.
+- `jmsn website links fix --apply` asks before creating favicon sizes, correcting the license link, and removing unsupported Safari pinned-icon references.
+- `jmsn website images` reports the largest referenced images and image tags missing alt text. It only reports.
+- `jmsn website live` checks whether the public site responds and reports its title and canonical URL. It only reports.
