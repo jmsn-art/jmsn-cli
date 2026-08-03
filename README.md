@@ -2,6 +2,8 @@
 
 Your personal Mac command-line assistant.
 
+Licensed under the [MIT License](LICENSE).
+
 ## Commands
 
 ```bash
