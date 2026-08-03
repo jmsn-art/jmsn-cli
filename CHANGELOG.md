@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 — 2026-08-03
+
+- Added `jmsn art export "Project Title"` to make 1600px web copies and 500px thumbnails in a project's `Web` folder.
+- Art exports are previewable, confirmation-gated, and never change or overwrite source artwork.
+
 ## 1.2.0 — 2026-08-03
 
 - Added `jmsn art import` with dry-run preview and copy-only safety.

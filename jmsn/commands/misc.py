@@ -11,6 +11,7 @@ from .clean import build_cleanup_plan
 
 
 ART_FOLDERS = ("Source", "Working", "Exports", "Web")
+ART_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".heic", ".tif", ".tiff"}
 
 
 def art_project(root: Path, name: str | None) -> Path | None:
@@ -91,6 +92,8 @@ def art(args: argparse.Namespace) -> int:
         return art_status(args)
     if args.first == "show":
         return art_show(args)
+    if args.first == "export":
+        return art_export(args)
     if args.first == "import":
         return art_import(args)
     title = args.first or dt.datetime.now().strftime("Study-%Y-%m-%d")
@@ -105,6 +108,64 @@ def art(args: argparse.Namespace) -> int:
     for folder in ART_FOLDERS: (project / folder).mkdir(parents=True, exist_ok=True)
     (project / "README.txt").write_text(f"ART CIRCLE PROJECT\n\nTitle: {title}\nCreated: {dt.datetime.now():%Y-%m-%d %H:%M}\n\nNotes:\n", encoding="utf-8")
     print(f"Created: {project}")
+    return 0
+
+
+def export_destination(web_folder: Path, source: Path, label: str) -> Path:
+    suffix = ".jpg" if source.suffix.lower() == ".heic" else source.suffix.lower()
+    return web_folder / f"{source.stem}-{label}{suffix}"
+
+
+def art_export(args: argparse.Namespace) -> int:
+    if not args.source:
+        print('Usage: jmsn art export "Project Title" --dry-run')
+        return 1
+    root = HOME / "Pictures" / "Art Circle"
+    project = art_project(root, args.source)
+    if project is None or not project.is_dir():
+        print(f"Art Circle project not found: {args.source}")
+        return 1
+    source_folder = project / "Source"
+    web_folder = project / "Web"
+    sources = sorted((path for path in source_folder.rglob("*") if path.is_file() and path.suffix.lower() in ART_IMAGE_EXTENSIONS), key=lambda path: path.name.lower())
+    if not sources:
+        print(f"No supported artwork found in: {source_folder}")
+        return 0
+    planned = [(source, export_destination(web_folder, source, "web"), args.web_pixels) for source in sources]
+    planned += [(source, export_destination(web_folder, source, "thumbnail"), args.thumbnail_pixels) for source in sources]
+    new_exports = [(source, destination, pixels) for source, destination, pixels in planned if not destination.exists()]
+
+    print("\nJMSN · Art Export Preview\n─────────────────────────")
+    print(f"Project: {project.name}")
+    for source, destination, pixels in planned:
+        status = "already exists" if destination.exists() else f"max {pixels}px"
+        print(f"{source.name}  →  Web/{destination.name} ({status})")
+    if not new_exports:
+        print("\nAll web exports already exist. No files were changed.")
+        return 0
+    if args.dry_run:
+        print("\nPreview only. Source artwork stays unchanged.")
+        return 0
+    if not confirm("\nCreate these web-ready copies?", args.yes):
+        print("Cancelled. No files created.")
+        return 0
+    web_folder.mkdir(parents=True, exist_ok=True)
+    failures = 0
+    for source, destination, pixels in new_exports:
+        command = ["sips"]
+        if source.suffix.lower() == ".heic":
+            command += ["-s", "format", "jpeg"]
+        command += ["--resampleHeightWidthMax", str(pixels), str(source), "--out", str(destination)]
+        result = subprocess.run(command, text=True, capture_output=True)
+        if result.returncode:
+            failures += 1
+            print(f"Could not export: {source.name}")
+        else:
+            print(f"Created: {destination}")
+    if failures:
+        print(f"\nFinished with {failures} export error(s). Source artwork was not changed.")
+        return 1
+    print("\nWeb-ready copies created. Source artwork was not changed.")
     return 0
 
 
