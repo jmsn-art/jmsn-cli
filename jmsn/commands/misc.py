@@ -3,9 +3,10 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 from pathlib import Path
+import shutil
 import subprocess
 
-from ..core import DESKTOP, HOME, SITES, confirm, find_repo, git_changes
+from ..core import DESKTOP, HOME, SITES, confirm, find_repo, git_changes, unique_destination
 from .clean import build_cleanup_plan
 
 
@@ -63,7 +64,9 @@ def publish(args: argparse.Namespace) -> int:
 def art(args: argparse.Namespace) -> int:
     if args.status:
         return art_status(args)
-    title = args.name or dt.datetime.now().strftime("Study-%Y-%m-%d")
+    if args.first == "import":
+        return art_import(args)
+    title = args.first or dt.datetime.now().strftime("Study-%Y-%m-%d")
     safe = "".join(char if char.isalnum() or char in " -_." else "-" for char in title).strip()
     project = HOME / "Pictures" / "Art Circle" / safe
     if project.exists():
@@ -75,6 +78,34 @@ def art(args: argparse.Namespace) -> int:
     for folder in ("Source", "Working", "Exports", "Web"): (project / folder).mkdir(parents=True, exist_ok=True)
     (project / "README.txt").write_text(f"ART CIRCLE PROJECT\n\nTitle: {title}\nCreated: {dt.datetime.now():%Y-%m-%d %H:%M}\n\nNotes:\n", encoding="utf-8")
     print(f"Created: {project}")
+    return 0
+
+
+def art_import(args: argparse.Namespace) -> int:
+    if not args.source or not args.project:
+        print('Usage: jmsn art import "/path/to/artwork.png" "Project Title" --dry-run')
+        return 1
+    source = Path(args.source).expanduser()
+    root = HOME / "Pictures" / "Art Circle"
+    project = root / args.project
+    if not source.is_file():
+        print(f"Artwork file not found: {source}")
+        return 1
+    if not project.is_dir():
+        print(f"Art Circle project not found: {project}")
+        return 1
+    destination = unique_destination(project / "Source", source.name)
+    print("\nJMSN · Art Import\n─────────────────")
+    print(f"Copy: {source.name}\nTo:   {destination}")
+    if args.dry_run:
+        print("\nPreview only. Original artwork stays where it is.")
+        return 0
+    if not confirm("\nCopy this artwork into the project?", args.yes):
+        print("Cancelled. No files copied.")
+        return 0
+    shutil.copy2(source, destination)
+    print(f"\nImported: {destination}")
+    print("Original artwork was not moved or changed.")
     return 0
 
 

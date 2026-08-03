@@ -29,6 +29,7 @@ jmsn publish
 jmsn publish -m "Update homepage"
 jmsn art "New Circle Study"
 jmsn art --status
+jmsn art import "/path/to/artwork.png" "Project Title" --dry-run
 jmsn open site
 jmsn open art
 jmsn open work
@@ -68,6 +69,7 @@ jmsn status
 - `jmsn duplicates trash "relative/path"` accepts only currently confirmed duplicates, then moves the named copies to macOS Trash after confirmation. Trash remains recoverable until emptied.
 - `jmsn large` lists the largest files inside Downloads and its category folders. It only reports.
 - `jmsn art --status` lists recent Art Circle projects and file counts for each working folder. It only reports.
+- `jmsn art import` copies an artwork into an existing project's `Source` folder. `--dry-run` previews the import, and the original artwork is never moved.
 - `jmsn morning` gives a short, read-only daily check-in across Desktop, Downloads, and your website repository.
 - `jmsn doctor` provides a compact overall check of Desktop, Downloads, website/Git, links, and image size.
 - `jmsn website` checks essential local website files, page metadata, and Git status. It only reports.

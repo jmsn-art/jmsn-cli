@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added `jmsn art import` with dry-run preview and copy-only safety.
+
 ## 1.1.0 — 2026-08-01
 
 - Refactored JMSN into a modular Python package.
