@@ -10,6 +10,31 @@ from ..core import DESKTOP, HOME, SITES, confirm, find_repo, git_changes, unique
 from .clean import build_cleanup_plan
 
 
+ART_FOLDERS = ("Source", "Working", "Exports", "Web")
+
+
+def art_project(root: Path, name: str | None) -> Path | None:
+    """Return an Art Circle project only when its name stays inside the root."""
+    if not name:
+        return None
+    project = (root / name).resolve()
+    try:
+        project.relative_to(root.resolve())
+    except ValueError:
+        return None
+    return project
+
+
+def file_size(size: int) -> str:
+    units = ("B", "KB", "MB", "GB")
+    value = float(size)
+    for unit in units:
+        if value < 1024 or unit == units[-1]:
+            return f"{value:.1f} {unit}" if unit != "B" else f"{int(value)} {unit}"
+        value /= 1024
+    return f"{value:.1f} GB"
+
+
 def status(args: argparse.Namespace) -> int:
     print("\nJMSN · Status\n─────────────")
     print(f"Desktop files ready to organize: {len(build_cleanup_plan())}")
@@ -64,6 +89,8 @@ def publish(args: argparse.Namespace) -> int:
 def art(args: argparse.Namespace) -> int:
     if args.status:
         return art_status(args)
+    if args.first == "show":
+        return art_show(args)
     if args.first == "import":
         return art_import(args)
     title = args.first or dt.datetime.now().strftime("Study-%Y-%m-%d")
@@ -75,7 +102,7 @@ def art(args: argparse.Namespace) -> int:
     if not confirm(f"Create {project}?", args.yes):
         print("Cancelled.")
         return 0
-    for folder in ("Source", "Working", "Exports", "Web"): (project / folder).mkdir(parents=True, exist_ok=True)
+    for folder in ART_FOLDERS: (project / folder).mkdir(parents=True, exist_ok=True)
     (project / "README.txt").write_text(f"ART CIRCLE PROJECT\n\nTitle: {title}\nCreated: {dt.datetime.now():%Y-%m-%d %H:%M}\n\nNotes:\n", encoding="utf-8")
     print(f"Created: {project}")
     return 0
@@ -87,11 +114,11 @@ def art_import(args: argparse.Namespace) -> int:
         return 1
     source = Path(args.source).expanduser()
     root = HOME / "Pictures" / "Art Circle"
-    project = root / args.project
+    project = art_project(root, args.project)
     if not source.is_file():
         print(f"Artwork file not found: {source}")
         return 1
-    if not project.is_dir():
+    if project is None or not project.is_dir():
         print(f"Art Circle project not found: {project}")
         return 1
     destination = unique_destination(project / "Source", source.name)
@@ -109,6 +136,31 @@ def art_import(args: argparse.Namespace) -> int:
     return 0
 
 
+def art_show(args: argparse.Namespace) -> int:
+    if not args.source:
+        print('Usage: jmsn art show "Project Title"')
+        return 1
+    root = HOME / "Pictures" / "Art Circle"
+    project = art_project(root, args.source)
+    if project is None or not project.is_dir():
+        print(f"Art Circle project not found: {args.source}")
+        return 1
+
+    print("\nJMSN · Art Circle Project\n──────────────────────────")
+    print(f"Project: {project.name}")
+    for name in ART_FOLDERS:
+        folder = project / name
+        files = sorted((path for path in folder.rglob("*") if path.is_file()), key=lambda path: path.name.lower()) if folder.is_dir() else []
+        print(f"\n{name} — {len(files)}")
+        for path in files[:args.files]:
+            relative = path.relative_to(folder)
+            print(f"  {relative}  ({file_size(path.stat().st_size)})")
+        if len(files) > args.files:
+            print(f"  … and {len(files) - args.files} more")
+    print("\nRead-only check. No files were changed.")
+    return 0
+
+
 def art_status(args: argparse.Namespace) -> int:
     root = HOME / "Pictures" / "Art Circle"
     projects = []
@@ -122,7 +174,7 @@ def art_status(args: argparse.Namespace) -> int:
     for project in projects[:args.limit]:
         modified = dt.datetime.fromtimestamp(project.stat().st_mtime).strftime("%b %-d, %Y")
         folders = []
-        for name in ("Source", "Working", "Exports", "Web"):
+        for name in ART_FOLDERS:
             folder = project / name
             count = sum(1 for path in folder.rglob("*") if path.is_file()) if folder.is_dir() else 0
             folders.append(f"{name} {count}")

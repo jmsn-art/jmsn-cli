@@ -1,4 +1,4 @@
-# JMSN Version 1.1
+# JMSN Version 1.2
 
 Your personal Mac command-line assistant.
 
@@ -32,6 +32,7 @@ jmsn publish -m "Update homepage"
 jmsn art "New Circle Study"
 jmsn art --status
 jmsn art import "/path/to/artwork.png" "Project Title" --dry-run
+jmsn art show "Project Title"
 jmsn open site
 jmsn open art
 jmsn open work
@@ -72,6 +73,7 @@ jmsn status
 - `jmsn large` lists the largest files inside Downloads and its category folders. It only reports.
 - `jmsn art --status` lists recent Art Circle projects and file counts for each working folder. It only reports.
 - `jmsn art import` copies an artwork into an existing project's `Source` folder. `--dry-run` previews the import, and the original artwork is never moved.
+- `jmsn art show "Project Title"` lists the files and sizes inside an Art Circle project. It only reports.
 - `jmsn morning` gives a short, read-only daily check-in across Desktop, Downloads, and your website repository.
 - `jmsn doctor` provides a compact overall check of Desktop, Downloads, website/Git, links, and image size.
 - `jmsn website` checks essential local website files, page metadata, and Git status. It only reports.

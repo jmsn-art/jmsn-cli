@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-08-03
 
 - Added `jmsn art import` with dry-run preview and copy-only safety.
+- Added `jmsn art show "Project Title"` for a read-only view of a project's files and sizes.
+- Restricted Art Circle project references to the Art Circle folder for safer imports and inspection.
+
+## Unreleased
 
 ## 1.1.0 — 2026-08-01
 
