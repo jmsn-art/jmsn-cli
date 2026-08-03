@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -94,6 +95,8 @@ def art(args: argparse.Namespace) -> int:
         return art_show(args)
     if args.first == "export":
         return art_export(args)
+    if args.first == "ready":
+        return art_ready(args)
     if args.first == "import":
         return art_import(args)
     title = args.first or dt.datetime.now().strftime("Study-%Y-%m-%d")
@@ -106,7 +109,11 @@ def art(args: argparse.Namespace) -> int:
         print("Cancelled.")
         return 0
     for folder in ART_FOLDERS: (project / folder).mkdir(parents=True, exist_ok=True)
-    (project / "README.txt").write_text(f"ART CIRCLE PROJECT\n\nTitle: {title}\nCreated: {dt.datetime.now():%Y-%m-%d %H:%M}\n\nNotes:\n", encoding="utf-8")
+    (project / "README.txt").write_text(
+        f"ART CIRCLE PROJECT\n\nTitle: {title}\nCreated: {dt.datetime.now():%Y-%m-%d %H:%M}\n\n"
+        "Website title:\nWebsite description:\nAlt text:\n\nNotes:\n",
+        encoding="utf-8",
+    )
     print(f"Created: {project}")
     return 0
 
@@ -166,6 +173,56 @@ def art_export(args: argparse.Namespace) -> int:
         print(f"\nFinished with {failures} export error(s). Source artwork was not changed.")
         return 1
     print("\nWeb-ready copies created. Source artwork was not changed.")
+    return 0
+
+
+def project_notes(project: Path) -> dict[str, str]:
+    readme = project / "README.txt"
+    if not readme.is_file():
+        return {}
+    return {
+        key.strip().lower(): value.strip()
+        for key, value in re.findall(r"^([^:\n]+):[ \t]*(.*)$", readme.read_text(encoding="utf-8", errors="replace"), re.MULTILINE)
+    }
+
+
+def art_ready(args: argparse.Namespace) -> int:
+    if not args.source:
+        print('Usage: jmsn art ready "Project Title"')
+        return 1
+    root = HOME / "Pictures" / "Art Circle"
+    project = art_project(root, args.source)
+    if project is None or not project.is_dir():
+        print(f"Art Circle project not found: {args.source}")
+        return 1
+    source_folder = project / "Source"
+    web_folder = project / "Web"
+    sources = sorted(path for path in source_folder.rglob("*") if path.is_file() and path.suffix.lower() in ART_IMAGE_EXTENSIONS) if source_folder.is_dir() else []
+    missing_web = [source for source in sources if not export_destination(web_folder, source, "web").is_file()]
+    missing_thumbnails = [source for source in sources if not export_destination(web_folder, source, "thumbnail").is_file()]
+    notes = project_notes(project)
+    title = notes.get("website title") or notes.get("title", "")
+    description = notes.get("website description", "")
+    alt_text = notes.get("alt text", "")
+    checks = [
+        (bool(sources), "Source artwork", f"{len(sources)} image(s)" if sources else "add an image with jmsn art import"),
+        (not missing_web and bool(sources), "Web export", "ready" if not missing_web and sources else f"{len(missing_web)} missing"),
+        (not missing_thumbnails and bool(sources), "Thumbnail", "ready" if not missing_thumbnails and sources else f"{len(missing_thumbnails)} missing"),
+        (bool(title), "Website title", title or "add Website title: to README.txt"),
+        (bool(description), "Website description", description or "add Website description: to README.txt"),
+        (bool(alt_text), "Alt text", alt_text or "add Alt text: to README.txt"),
+    ]
+    print("\nJMSN · Art Project Readiness\n────────────────────────────")
+    print(f"Project: {project.name}\n")
+    for complete, label, detail in checks:
+        symbol = "✓" if complete else "⚠"
+        print(f"{symbol} {label} — {detail}")
+    complete_count = sum(complete for complete, _, _ in checks)
+    print(f"\nReady: {complete_count}/{len(checks)} checks")
+    if complete_count == len(checks):
+        print("Project is ready for a final website review.")
+    else:
+        print("Read-only check. No files or website pages were changed.")
     return 0
 
 

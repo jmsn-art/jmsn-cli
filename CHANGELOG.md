@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 — 2026-08-03
+
+- Added `jmsn art ready "Project Title"`, a read-only website-readiness checklist for Art Circle projects.
+- New Art Circle project notes include slots for a website title, description, and alt text.
+
 ## 1.3.0 — 2026-08-03
 
 - Added `jmsn art export "Project Title"` to make 1600px web copies and 500px thumbnails in a project's `Web` folder.
