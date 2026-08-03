@@ -97,6 +97,8 @@ def art(args: argparse.Namespace) -> int:
         return art_export(args)
     if args.first == "ready":
         return art_ready(args)
+    if args.first == "describe":
+        return art_describe(args)
     if args.first == "import":
         return art_import(args)
     title = args.first or dt.datetime.now().strftime("Study-%Y-%m-%d")
@@ -184,6 +186,61 @@ def project_notes(project: Path) -> dict[str, str]:
         key.strip().lower(): value.strip()
         for key, value in re.findall(r"^([^:\n]+):[ \t]*(.*)$", readme.read_text(encoding="utf-8", errors="replace"), re.MULTILINE)
     }
+
+
+def update_note(text: str, label: str, value: str) -> str:
+    line = f"{label}: {value}"
+    pattern = rf"^{re.escape(label)}:.*$"
+    if re.search(pattern, text, re.MULTILINE):
+        return re.sub(pattern, line, text, flags=re.MULTILINE)
+    marker = "\nNotes:"
+    if marker in text:
+        return text.replace(marker, f"\n{line}{marker}", 1)
+    return text.rstrip() + f"\n{line}\n"
+
+
+def art_describe(args: argparse.Namespace) -> int:
+    if not args.source:
+        print('Usage: jmsn art describe "Project Title"')
+        return 1
+    root = HOME / "Pictures" / "Art Circle"
+    project = art_project(root, args.source)
+    if project is None or not project.is_dir():
+        print(f"Art Circle project not found: {args.source}")
+        return 1
+    readme = project / "README.txt"
+    original = readme.read_text(encoding="utf-8", errors="replace") if readme.is_file() else "ART CIRCLE PROJECT\n\nNotes:\n"
+    notes = project_notes(project)
+    current_title = notes.get("website title") or notes.get("title", project.name)
+    current_description = notes.get("website description", "")
+    current_alt = notes.get("alt text", "")
+    if args.title is None and args.description is None and args.alt_text is None:
+        print("\nJMSN · Art Website Details\n──────────────────────────")
+        print("Press Return to keep an existing value.\n")
+        title = input(f"Website title [{current_title}]: ").strip() or current_title
+        description = input(f"Website description [{current_description}]: ").strip() or current_description
+        alt_text = input(f"Alt text [{current_alt}]: ").strip() or current_alt
+    else:
+        title = args.title if args.title is not None else current_title
+        description = args.description if args.description is not None else current_description
+        alt_text = args.alt_text if args.alt_text is not None else current_alt
+    updated = update_note(original, "Website title", title)
+    updated = update_note(updated, "Website description", description)
+    updated = update_note(updated, "Alt text", alt_text)
+    print("\nJMSN · Art Website Details\n──────────────────────────")
+    print(f"Project: {project.name}\n")
+    print(f"Website title: {title or '—'}")
+    print(f"Website description: {description or '—'}")
+    print(f"Alt text: {alt_text or '—'}")
+    if args.dry_run:
+        print("\nPreview only. Project notes were not changed.")
+        return 0
+    if not confirm("\nSave these details to the project notes?", args.yes):
+        print("Cancelled. Project notes were not changed.")
+        return 0
+    readme.write_text(updated, encoding="utf-8")
+    print(f"\nSaved: {readme}")
+    return 0
 
 
 def art_ready(args: argparse.Namespace) -> int:

@@ -18,7 +18,7 @@ if ! grep -Fq "$PATH_LINE" "$ZSHRC" 2>/dev/null; then
 fi
 
 echo
-echo "JMSN Version 1.4 installed."
+echo "JMSN Version 1.5 installed."
 echo
 echo "Run:"
 echo "  source ~/.zshrc"

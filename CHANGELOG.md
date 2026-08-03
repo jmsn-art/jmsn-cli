@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 — 2026-08-03
+
+- Added `jmsn art describe "Project Title"` for guided website title, description, and alt-text notes.
+- Art descriptions preview the entered details and require confirmation before the project README is updated.
+
 ## 1.4.0 — 2026-08-03
 
 - Added `jmsn art ready "Project Title"`, a read-only website-readiness checklist for Art Circle projects.
