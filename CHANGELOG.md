@@ -1,8 +1,27 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 — 2026-08-03
+
+- Added `jmsn art describe "Project Title"` for guided website title, description, and alt-text notes.
+- Art descriptions preview the entered details and require confirmation before the project README is updated.
+
+## 1.4.0 — 2026-08-03
+
+- Added `jmsn art ready "Project Title"`, a read-only website-readiness checklist for Art Circle projects.
+- New Art Circle project notes include slots for a website title, description, and alt text.
+
+## 1.3.0 — 2026-08-03
+
+- Added `jmsn art export "Project Title"` to make 1600px web copies and 500px thumbnails in a project's `Web` folder.
+- Art exports are previewable, confirmation-gated, and never change or overwrite source artwork.
+
+## 1.2.0 — 2026-08-03
 
 - Added `jmsn art import` with dry-run preview and copy-only safety.
+- Added `jmsn art show "Project Title"` for a read-only view of a project's files and sizes.
+- Restricted Art Circle project references to the Art Circle folder for safer imports and inspection.
+
+## Unreleased
 
 ## 1.1.0 — 2026-08-01
 
