@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 — 2026-08-03
+
+- Added `jmsn art publish "Project Title"` for a previewed, Archive-only website handoff.
+- Art publishing verifies project readiness, creates a separate review branch and draft pull request only after confirmation, and never updates the homepage or source artwork.
+- Art publishing compares image contents first to prevent duplicate website artwork.
+
 ## 1.5.0 — 2026-08-03
 
 - Added `jmsn art describe "Project Title"` for guided website title, description, and alt-text notes.

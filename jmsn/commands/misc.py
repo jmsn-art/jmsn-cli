@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
+import json
 from pathlib import Path
 import re
 import shutil
@@ -99,6 +101,8 @@ def art(args: argparse.Namespace) -> int:
         return art_ready(args)
     if args.first == "describe":
         return art_describe(args)
+    if args.first == "publish":
+        return art_publish(args)
     if args.first == "import":
         return art_import(args)
     title = args.first or dt.datetime.now().strftime("Study-%Y-%m-%d")
@@ -280,6 +284,153 @@ def art_ready(args: argparse.Namespace) -> int:
         print("Project is ready for a final website review.")
     else:
         print("Read-only check. No files or website pages were changed.")
+    return 0
+
+
+def art_publish_data(project: Path) -> tuple[Path, str, str, str] | None:
+    source_folder = project / "Source"
+    web_folder = project / "Web"
+    sources = sorted(path for path in source_folder.rglob("*") if path.is_file() and path.suffix.lower() in ART_IMAGE_EXTENSIONS) if source_folder.is_dir() else []
+    if len(sources) != 1:
+        print("Art publishing currently needs exactly one source image in the project.")
+        print("Use a separate Art Circle project for each work you want to publish.")
+        return None
+    source = sources[0]
+    web_export = export_destination(web_folder, source, "web")
+    thumbnail = export_destination(web_folder, source, "thumbnail")
+    notes = project_notes(project)
+    title = notes.get("website title") or notes.get("title", "")
+    description = notes.get("website description", "")
+    alt_text = notes.get("alt text", "")
+    missing = []
+    if not web_export.is_file(): missing.append("web export")
+    if not thumbnail.is_file(): missing.append("thumbnail")
+    if not title: missing.append("website title")
+    if not description: missing.append("website description")
+    if not alt_text: missing.append("alt text")
+    if missing:
+        print("Project is not ready to publish. Missing: " + ", ".join(missing) + ".")
+        print(f'Run: jmsn art ready "{project.name}"')
+        return None
+    return web_export, title, description, alt_text
+
+
+def website_asset_name(title: str, web_export: Path) -> str:
+    stem = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "artwork"
+    return f"{stem}{web_export.suffix.lower()}"
+
+
+def same_file_contents(first: Path, second: Path) -> bool:
+    if first.stat().st_size != second.stat().st_size:
+        return False
+    def digest(path: Path) -> str:
+        hasher = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                hasher.update(chunk)
+        return hasher.hexdigest()
+    return digest(first) == digest(second)
+
+
+def words(number: int) -> str:
+    small = {0: "zero", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen", 19: "nineteen"}
+    tens = {20: "twenty", 30: "thirty", 40: "forty", 50: "fifty", 60: "sixty", 70: "seventy", 80: "eighty", 90: "ninety"}
+    if number < 20: return small[number]
+    if number < 100: return tens[number // 10 * 10] + (f"-{small[number % 10]}" if number % 10 else "")
+    return str(number)
+
+
+def archive_update(html: str, asset_name: str, title: str) -> tuple[str, int] | None:
+    match = re.search(r"(const works = \[\n)(.*?)(\n\s*\];)", html, re.DOTALL)
+    if not match:
+        print("Could not find the website Archive list.")
+        return None
+    existing = match.group(2)
+    if asset_name in existing:
+        print(f"The Archive already contains: {asset_name}")
+        return None
+    count = len(re.findall(r"\[\s*['\"][^'\"]+['\"]\s*,\s*['\"]", existing))
+    new_count = count + 1
+    entry = f"      [{json.dumps(asset_name)}, {json.dumps(title)}]"
+    updated = html[:match.start(2)] + existing.rstrip() + ",\n" + entry + html[match.end(2):]
+    updated = re.sub(r"\b\d+-work archive\b", f"{new_count}-work archive", updated)
+    updated = re.sub(r"\b\d+ works\b", f"{new_count} works", updated)
+    updated = re.sub(r"(?<=<p>)[A-Z][A-Za-z-]+ works from an ongoing investigation", f"{words(new_count).capitalize()} works from an ongoing investigation", updated)
+    return updated, new_count
+
+
+def art_publish(args: argparse.Namespace) -> int:
+    if not args.source:
+        print('Usage: jmsn art publish "Project Title" --dry-run')
+        return 1
+    root = HOME / "Pictures" / "Art Circle"
+    project = art_project(root, args.source)
+    if project is None or not project.is_dir():
+        print(f"Art Circle project not found: {args.source}")
+        return 1
+    publish_data = art_publish_data(project)
+    if publish_data is None:
+        return 1
+    web_export, title, description, alt_text = publish_data
+    site = SITES / "jmsn.art"
+    archive = site / "archive.html"
+    images = site / "images"
+    if not archive.is_file() or not images.is_dir() or not (site / ".git").is_dir():
+        print(f"Could not find a complete jmsn.art website folder at: {site}")
+        return 1
+    asset_name = website_asset_name(title, web_export)
+    destination = images / asset_name
+    if destination.exists():
+        print(f"Website image already exists: {destination}")
+        return 1
+    for image in images.iterdir():
+        if image.is_file() and same_file_contents(web_export, image):
+            print(f"This artwork is already in the website image collection: {image.name}")
+            return 1
+    archive_result = archive_update(archive.read_text(encoding="utf-8"), asset_name, title)
+    if archive_result is None:
+        return 1
+    updated_archive, count = archive_result
+    branch = f"art/{re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-') or 'artwork'}-archive"
+    print("\nJMSN · Art Archive Publish Preview\n──────────────────────────────────")
+    print(f"Project: {project.name}")
+    print("Destination: Full Archive only")
+    print(f"Image: {web_export.name}  →  images/{asset_name}")
+    print(f"Title: {title}")
+    print(f"Alt text: {alt_text}")
+    print(f"Archive: {count - 1} works  →  {count} works")
+    print(f"Review branch: {branch}")
+    if args.dry_run:
+        print("\nPreview only. No project files, website files, or GitHub branches were changed.")
+        return 0
+    if git_changes(site):
+        print("The website folder has uncommitted changes. Publish those or clean the folder before using art publish.")
+        return 1
+    if not confirm("\nCreate a review branch and draft pull request?", args.yes):
+        print("Cancelled. No website files or GitHub branches were changed.")
+        return 0
+    if subprocess.run(["git", "fetch", "origin"], cwd=site).returncode:
+        print("Could not update the website repository from GitHub.")
+        return 1
+    if subprocess.run(["git", "show-ref", "--verify", "--quiet", f"refs/heads/{branch}"], cwd=site).returncode == 0:
+        print(f"A local review branch already exists: {branch}")
+        return 1
+    if subprocess.run(["git", "switch", "-c", branch, "origin/main"], cwd=site).returncode:
+        print("Could not create the website review branch.")
+        return 1
+    shutil.copy2(web_export, destination)
+    archive.write_text(updated_archive, encoding="utf-8")
+    commands = (["git", "add", "archive.html", f"images/{asset_name}"], ["git", "commit", "-m", f"Add {title} to full archive"], ["git", "push", "-u", "origin", branch])
+    for command in commands:
+        if subprocess.run(command, cwd=site).returncode:
+            print("Stopped because a Git command failed. Your source artwork was not changed.")
+            return 1
+    pr_body = f"Adds **{title}** to the full Art Circle Archive only.\n\n- Adds `images/{asset_name}`\n- Updates the Archive to {count} works\n- Homepage unchanged\n\nSource artwork remains unchanged in the Art Circle project."
+    pr = subprocess.run(["gh", "pr", "create", "--draft", "--base", "main", "--head", branch, "--title", f"Add {title} to full archive", "--body", pr_body], cwd=site)
+    if pr.returncode:
+        print("The review branch is on GitHub, but the draft pull request was not created automatically.")
+        return 1
+    print("\nDraft pull request created. Review and merge it when you want to publish the artwork.")
     return 0
 
 
