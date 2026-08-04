@@ -4,6 +4,8 @@ Your personal Mac command-line assistant.
 
 Licensed under the [MIT License](LICENSE).
 
+For a plain-language walkthrough of every version, see the [JMSN Guide](GUIDE.md).
+
 ## Commands
 
 ```bash
