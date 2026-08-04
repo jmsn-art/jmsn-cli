@@ -172,6 +172,26 @@ jmsn art show "New Study"
 
 At every step, look at the preview, then confirm only when it is right.
 
+## Version 2 — Archive publishing assistant
+
+When an Art Circle project passes `jmsn art ready`, Version 2 can prepare it for the full Archive:
+
+```bash
+jmsn art publish "Project Title" --dry-run
+```
+
+The preview shows the website image name, title, alt text, Archive count, and planned review branch. It does not change anything.
+
+To create the review:
+
+```bash
+jmsn art publish "Project Title"
+```
+
+JMSN creates a separate website branch, copies the web-ready image, adds it to the **full Archive only**, and opens a draft GitHub pull request. It never updates the homepage, merges the pull request, or changes the source artwork.
+
+It also checks the actual image contents first, so the same artwork cannot be added to the website twice under different names.
+
 ## Safety rules
 
 - `--dry-run` means preview only.
