@@ -4,10 +4,14 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import mimetypes
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import urllib.error
+import urllib.parse
+import urllib.request
 
 from ..core import DESKTOP, HOME, SITES, confirm, find_repo, git_changes, unique_destination
 from .clean import build_cleanup_plan
@@ -15,6 +19,9 @@ from .clean import build_cleanup_plan
 
 ART_FOLDERS = ("Source", "Working", "Exports", "Web")
 ART_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".heic", ".tif", ".tiff"}
+ART_REFERENCE_ROOT = HOME / "Pictures" / "Art Circle" / "References"
+OPENVERSE_ENDPOINT = "https://api.openverse.org/v1/images/"
+OPENVERSE_USER_AGENT = "jmsn-cli/2 (+https://jmsn.art; personal reference research)"
 
 
 def art_project(root: Path, name: str | None) -> Path | None:
@@ -105,6 +112,8 @@ def art(args: argparse.Namespace) -> int:
         return art_publish(args)
     if args.first == "import":
         return art_import(args)
+    if args.first == "references":
+        return art_references(args)
     title = args.first or dt.datetime.now().strftime("Study-%Y-%m-%d")
     safe = "".join(char if char.isalnum() or char in " -_." else "-" for char in title).strip()
     project = HOME / "Pictures" / "Art Circle" / safe
@@ -460,6 +469,112 @@ def art_import(args: argparse.Namespace) -> int:
     print(f"\nImported: {destination}")
     print("Original artwork was not moved or changed.")
     return 0
+
+
+def reference_slug(text: str, fallback: str = "reference") -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return slug or fallback
+
+
+def openverse_search(query: str, count: int) -> list[dict] | None:
+    params = urllib.parse.urlencode({"q": query, "page_size": count})
+    request = urllib.request.Request(f"{OPENVERSE_ENDPOINT}?{params}", headers={"User-Agent": OPENVERSE_USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
+        print(f"Could not reach Openverse: {error}")
+        return None
+    return payload.get("results", [])
+
+
+def download_reference(result: dict, destination_folder: Path, index: int) -> tuple[Path, str] | None:
+    url = result.get("url")
+    title = result.get("title") or "untitled"
+    if not url:
+        return None
+    request = urllib.request.Request(url, headers={"User-Agent": OPENVERSE_USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            data = response.read()
+            content_type = response.headers.get_content_type()
+    except (urllib.error.URLError, TimeoutError) as error:
+        print(f"Could not download: {title} ({error})")
+        return None
+    ext = Path(urllib.parse.urlparse(url).path).suffix.lower()
+    if ext not in {".jpg", ".jpeg", ".png", ".gif", ".webp", ".tif", ".tiff"}:
+        ext = mimetypes.guess_extension(content_type or "") or ".jpg"
+    destination = unique_destination(destination_folder, f"{index:02d}-{reference_slug(title)}{ext}")
+    destination.write_bytes(data)
+    creator = result.get("creator") or "unknown creator"
+    license_name = (result.get("license") or "unknown").upper()
+    license_version = result.get("license_version") or ""
+    landing = result.get("foreign_landing_url") or url
+    credit = f'{destination.name} — "{title}" by {creator} ({license_name} {license_version}) — {landing}'.strip()
+    return destination, credit
+
+
+def art_references(args: argparse.Namespace) -> int:
+    if not args.source:
+        print('Usage: jmsn art references "search terms" --dry-run')
+        return 1
+    query = args.source
+    count = max(1, min(args.count, 20))
+    if args.project_name:
+        root = HOME / "Pictures" / "Art Circle"
+        project = art_project(root, args.project_name)
+        if project is None or not project.is_dir():
+            print(f"Art Circle project not found: {args.project_name}")
+            return 1
+        destination_folder = project / "References"
+    else:
+        destination_folder = ART_REFERENCE_ROOT / reference_slug(query)
+
+    print("\nJMSN · Art Reference Search\n────────────────────────────")
+    print(f"Query: {query}")
+    print("Source: Openverse (openly-licensed images only)")
+    results = openverse_search(query, count)
+    if results is None:
+        return 1
+    if not results:
+        print("No results found.")
+        return 0
+    print(f"Found {len(results)} result(s). Would save to: {destination_folder}\n")
+    for position, result in enumerate(results, start=1):
+        title = result.get("title") or "untitled"
+        creator = result.get("creator") or "unknown creator"
+        license_name = (result.get("license") or "unknown").upper()
+        print(f"{position:02d}. {title} — {creator} ({license_name})")
+    if args.dry_run:
+        print("\nPreview only. No files were downloaded.")
+        return 0
+    if not confirm(f"\nDownload these {len(results)} reference image(s)?", args.yes):
+        print("Cancelled. No files downloaded.")
+        return 0
+
+    destination_folder.mkdir(parents=True, exist_ok=True)
+    sources_file = destination_folder / "SOURCES.txt"
+    is_first_write = not sources_file.exists()
+    credits = []
+    failures = 0
+    for position, result in enumerate(results, start=1):
+        outcome = download_reference(result, destination_folder, position)
+        if outcome is None:
+            failures += 1
+            continue
+        destination, credit = outcome
+        credits.append(credit)
+        print(f"Saved: {destination.name}")
+    if credits:
+        with sources_file.open("a", encoding="utf-8") as handle:
+            if is_first_write:
+                handle.write(f'Reference images for "{query}" via Openverse (openly licensed).\nKeep this file with the images for attribution.\n\n')
+            handle.write("\n".join(credits) + "\n")
+    if failures:
+        print(f"\nFinished with {failures} download error(s).")
+    print(f"\nSaved {len(credits)} reference image(s) to: {destination_folder}")
+    print("Attribution details are in SOURCES.txt. Source artwork was not changed.")
+    return 0 if not failures else 1
 
 
 def art_show(args: argparse.Namespace) -> int:

@@ -192,6 +192,24 @@ JMSN creates a separate website branch, copies the web-ready image, adds it to t
 
 It also checks the actual image contents first, so the same artwork cannot be added to the website twice under different names.
 
+## Version 2.1 — Reference images
+
+Gather openly-licensed reference images for an idea, like the single-gap broken circle motif:
+
+```bash
+jmsn art references "single-gap broken circle" --dry-run
+```
+
+The preview lists titles, creators, and licenses found via the [Openverse](https://openverse.org) API — a search engine for openly-licensed images. To download the previewed images:
+
+```bash
+jmsn art references "single-gap broken circle"
+```
+
+Images are saved to a general References folder by default. Add `--project-name "Project Title"` to save into an existing project's `References` folder instead. Use `--count` to change how many images to fetch (default 12, max 20).
+
+Every download is logged in `SOURCES.txt` alongside the images, with each title, creator, and license, so the reference material stays properly attributed. Reference images are separate from a project's `Source` folder and are never treated as artwork.
+
 ## Safety rules
 
 - `--dry-run` means preview only.

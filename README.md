@@ -39,6 +39,8 @@ jmsn art export "Project Title" --dry-run
 jmsn art ready "Project Title"
 jmsn art describe "Project Title"
 jmsn art publish "Project Title" --dry-run
+jmsn art references "single-gap broken circle" --dry-run
+jmsn art references "single-gap broken circle" --project-name "Project Title"
 jmsn open site
 jmsn open art
 jmsn open work
@@ -85,6 +87,8 @@ jmsn status
 - `jmsn art describe "Project Title"` guides you through adding a website title, description, and alt text to the project's README. It previews the details and asks before saving.
 - `jmsn art publish "Project Title" --dry-run` previews adding one completed project to the full Archive. Without `--dry-run`, it asks before creating a website review branch and draft pull request. It never changes source artwork or the homepage.
 - Art publishing compares file contents first, so it will not add an artwork that is already in the website image collection.
+- `jmsn art references "search terms" --dry-run` previews openly-licensed reference images found via the Openverse API. Running it without `--dry-run` asks before downloading them into a general References folder, or into an existing project's `References` folder with `--project-name "Project Title"`.
+- Reference downloads never touch source artwork or other project files, and each image's title, creator, and license are logged in `SOURCES.txt` for attribution.
 - `jmsn morning` gives a short, read-only daily check-in across Desktop, Downloads, and your website repository.
 - `jmsn doctor` provides a compact overall check of Desktop, Downloads, website/Git, links, and image size.
 - `jmsn website` checks essential local website files, page metadata, and Git status. It only reports.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 — 2026-08-08
+
+- Added `jmsn art references "search terms"` to find and download openly-licensed reference images via the Openverse API.
+- Reference downloads are previewable, confirmation-gated, and can target a general folder or an existing project's `References` folder with `--project-name`.
+- Each downloaded image's title, creator, and license are logged in `SOURCES.txt` for attribution.
+
 ## 2.0.0 — 2026-08-03
 
 - Added `jmsn art publish "Project Title"` for a previewed, Archive-only website handoff.
