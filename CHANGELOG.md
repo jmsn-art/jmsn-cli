@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0 — 2026-08-23
+
+- Added `jmsn pinterest-batch --campaign "..."` to generate Pinterest-ready pins from the website's `images/` folder: center-cropped 1000x1500 exports with a title + wordmark overlay, SEO title/description/keywords sampled from `keywords.yaml`, a required AI-disclosure field, and a UTM-tagged link (jmsnart.store product page if one exists, jmsn.art archive otherwise).
+- Tracks already-processed images by filename + content hash in `processed.json`, and flags images for manual review when a center-crop would trim more than 30% of the longer side.
+- Per-image title/description live in an editable sidecar JSON in the staging folder; auto-generated only when one doesn't already exist, so hand edits persist across runs.
+- Reads from the website repo but never writes to it — all output (cropped images, `pins.csv`, sidecars, fonts, `keywords.yaml`) lives in a separate staging folder (default `~/Pictures/Art Circle/Pinterest`).
+
 ## 2.1.0 — 2026-08-08
 
 - Added `jmsn art references "search terms"` to find and download openly-licensed reference images via the Openverse API.

@@ -210,6 +210,25 @@ Images are saved to a general References folder by default. Add `--project-name 
 
 Every download is logged in `SOURCES.txt` alongside the images, with each title, creator, and license, so the reference material stays properly attributed. Reference images are separate from a project's `Source` folder and are never treated as artwork.
 
+## Version 2.2 — Pinterest batch
+
+Generate Pinterest-ready pins from the pieces already published in the website's `images/` folder:
+
+```bash
+jmsn pinterest-batch --campaign "aug-2026-launch" --dry-run
+jmsn pinterest-batch --campaign "aug-2026-launch" --limit 5
+jmsn pinterest-batch --campaign "aug-2026-launch"
+```
+
+For each new image (tracked by filename + content hash in the staging folder's `processed.json`, so re-runs only touch new pieces):
+
+- Center-crops and resizes to 1000×1500 and overlays the piece title (Fraunces) and "THE ART CIRCLE PROJECT" wordmark (JetBrains Mono). If the center-crop would trim more than 30% of the longer side, the pin is flagged `needs_review` — there's no automatic focal-point detection, so check these by eye.
+- Writes an editable sidecar JSON (`title`, `description`, `needs_review`) to the staging folder's `metadata/` the first time it sees an image. Edit that file and re-run to pick up your changes — it's never overwritten once it exists.
+- Samples SEO keywords from the staging folder's `keywords.yaml` and builds a UTM-tagged link (`utm_source=pinterest&utm_medium=pin&utm_campaign=<your --campaign>`), pointing at the matching jmsnart.store product page if one exists, or the jmsn.art archive otherwise.
+- Adds the required AI-disclosure text from `keywords.yaml` to every row — this is never optional.
+
+Everything lands in `<staging>/pinterest-batch-<date>/`: the cropped images and a `pins.csv` (rows needing review sorted first). The website repository is only ever read, never written to. Default staging folder is `~/Pictures/Art Circle/Pinterest`; override with `--staging`. Use `--force` to reprocess an image already marked done, and `--no-store-check` to skip the live jmsnart.store lookup and always use the jmsn.art fallback link.
+
 ## Safety rules
 
 - `--dry-run` means preview only.

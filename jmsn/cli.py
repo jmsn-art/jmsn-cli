@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from . import __version__
-from .commands import clean, doctor, downloads, duplicates, large, misc, morning, website
+from .commands import clean, doctor, downloads, duplicates, large, misc, morning, pinterest, website
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -69,6 +69,18 @@ def main(argv: list[str] | None = None) -> int:
     art.add_argument("--dry-run", action="store_true", help="Preview an art import without copying files.")
     art.add_argument("-y", "--yes", action="store_true")
     art.set_defaults(func=misc.art)
+    pin_batch = sub.add_parser("pinterest-batch", help="Generate cropped, overlaid Pinterest pins with SEO metadata from the Art Circle catalog.")
+    pin_batch.add_argument("--campaign", required=True, help="UTM campaign value for this batch's links (utm_campaign=...).")
+    pin_batch.add_argument("--repo-path", type=Path, help="jmsn.art repo folder (defaults to ~/Sites/jmsn.art). Read-only: never written to.")
+    pin_batch.add_argument("--images-subdir", default="images", help="Image folder inside the repo to walk (default: images).")
+    pin_batch.add_argument("--staging", type=Path, help="Staging folder for keywords.yaml, fonts, sidecars, and batch output (default: ~/Pictures/Art Circle/Pinterest).")
+    pin_batch.add_argument("--limit", type=int, help="Process at most this many new images (useful for a quick preview run).")
+    pin_batch.add_argument("--only", nargs="+", help="Process only these exact source filenames (e.g. --only Farm_00009.jpeg). Images already recorded in processed.json are still skipped unless --force is also passed.")
+    pin_batch.add_argument("--no-store-check", action="store_true", help="Skip the live jmsnart.store lookup and always use the jmsn.art fallback link.")
+    pin_batch.add_argument("--force", action="store_true", help="Reprocess images even if already marked done in processed.json.")
+    pin_batch.add_argument("--dry-run", action="store_true", help="Preview what would be processed without writing anything.")
+    pin_batch.add_argument("-y", "--yes", action="store_true", help="Confirm writing the batch without prompting.")
+    pin_batch.set_defaults(func=pinterest.run)
     opener = sub.add_parser("open", help="Open a workspace in Finder.")
     opener.add_argument("target", choices=["desktop", "site", "art", "work"])
     opener.set_defaults(func=misc.open_folder)
